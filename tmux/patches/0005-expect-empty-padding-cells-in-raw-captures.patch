@@ -1,0 +1,32 @@
+From: Nicholas Marriott <nicholas.marriott@gmail.com>
+Subject: [PATCH] Expect empty padding cells in raw captures
+
+Backport the two raw capture test fixes from upstream commit
+634e96f8cc319e861b58459d44d4b9037d0f081f. tmux 3.8a already uses zero
+width and size for grid_padding_cell, but its tests expect a literal '!'.
+
+--- a/regress/input-raw-edit.sh
++++ b/regress/input-raw-edit.sh
+@@ -43 +43 @@ check_raw_matches tabs \
+-	'C 0,2 data=\(1,1,!\) flags=PADDING\[[0-9a-f]+\]' \
++	'C 0,2 data=\(0,0,\) flags=PADDING\[[0-9a-f]+\]' \
+--- a/regress/input-raw-unicode.sh
++++ b/regress/input-raw-unicode.sh
+@@ -10 +10 @@ check_raw_matches wide \
+-	'C 0,2 data=\(1,1,!\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
++	'C 0,2 data=\(0,0,\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
+@@ -23 +23 @@ check_raw_matches emoji \
+-	'C 0,1 data=\(1,1,!\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
++	'C 0,1 data=\(0,0,\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
+@@ -30 +30 @@ check_raw_matches flag \
+-	'C 0,1 data=\(1,1,!\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
++	'C 0,1 data=\(0,0,\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
+@@ -37 +37 @@ check_raw_matches variation \
+-	'C 0,1 data=\(1,1,!\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
++	'C 0,1 data=\(0,0,\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
+@@ -72 +72 @@ check_raw_matches overwrite-wide-with-wide \
+-	'C 0,2 data=\(1,1,!\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
++	'C 0,2 data=\(0,0,\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
+@@ -79 +79 @@ check_raw_matches wide-right-edge \
+-	'C 1,1 data=\(1,1,!\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \
++	'C 1,1 data=\(0,0,\) flags=PADDING\[[0-9a-f]+\] attr=NONE\[0\]' \

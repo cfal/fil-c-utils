@@ -209,6 +209,7 @@ RUN curl -fsSL ${FETCH_RETRY} -o /tmp/tmux-tests.tar.gz \
     && tar -C /tmp/tmux-tests --strip-components=1 -xzf /tmp/tmux-tests.tar.gz \
     && cp -a /tmp/tmux-tests/regress /src/regress \
     && patch --batch --forward -d /src -p1 < /tmp/patches/0003-make-da-test-sixel-aware.patch \
+    && patch --batch --forward -d /src -p1 < /tmp/patches/0005-expect-empty-padding-cells-in-raw-captures.patch \
     && rm -rf /tmp/tmux-tests /tmp/tmux-tests.tar.gz \
     && test "$(find /src/regress -maxdepth 1 -name '*.sh' | wc -l)" -ge 170
 
