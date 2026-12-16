@@ -172,7 +172,7 @@ RUN CFLAGS="-O2 -g" LDFLAGS="-L/deps/lib" ./configure \
 
 WORKDIR /src
 RUN curl -fsSL ${FETCH_RETRY} -o /tmp/git.tar.xz \
-        "https://mirrors.edge.kernel.org/pub/software/scm/git/git-${GIT_VERSION}.tar.xz" \
+        "https://cdn.kernel.org/pub/software/scm/git/git-${GIT_VERSION}.tar.xz" \
     && echo "${GIT_SHA256}  /tmp/git.tar.xz" | sha256sum -c - \
     && tar --strip-components=1 -xJf /tmp/git.tar.xz \
     && rm /tmp/git.tar.xz
