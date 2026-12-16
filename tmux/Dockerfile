@@ -9,11 +9,11 @@ ARG LIBEVENT_VERSION=2.1.13
 ARG LIBEVENT_SHA256=f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c
 ARG UTF8PROC_VERSION=2.12.0
 ARG UTF8PROC_SHA256=a393fbef160835fb315bc3e91ba8d86f7a73a7cec9e6198b6c60b848b498bfeb
-ARG TMUX_VERSION=3.8
-ARG TMUX_SHA256=e79c699c7e949dccd0a4a125e17b8d1261e311b16979dbc8eb34542f3966d82e
+ARG TMUX_VERSION=3.8a
+ARG TMUX_SHA256=fabf29af2d69e2760f3d07aed912f281907290a25ec4459e31e4b8cff154d0c9
 # The release tarball ships no tests. The suite lives only in the git tree, so
 # the same tag is fetched a second time for it; see the test stage below.
-ARG TMUX_TESTS_SHA256=f873f9379c9cf30d3d66b642a955118c4fbb0019d046d13e6012340811e5dcb7
+ARG TMUX_TESTS_SHA256=89f808374732b8459d2adc03256c7020a8130c168c69d4fa22a57ce63442f8ad
 
 FROM ubuntu:24.04 AS build
 
@@ -209,6 +209,7 @@ RUN curl -fsSL ${FETCH_RETRY} -o /tmp/tmux-tests.tar.gz \
     && tar -C /tmp/tmux-tests --strip-components=1 -xzf /tmp/tmux-tests.tar.gz \
     && cp -a /tmp/tmux-tests/regress /src/regress \
     && patch --batch --forward -d /src -p1 < /tmp/patches/0003-make-da-test-sixel-aware.patch \
+    && patch --batch --forward -d /src -p1 < /tmp/patches/0005-expect-empty-padding-cells-in-raw-captures.patch \
     && rm -rf /tmp/tmux-tests /tmp/tmux-tests.tar.gz \
     && test "$(find /src/regress -maxdepth 1 -name '*.sh' | wc -l)" -ge 170
 

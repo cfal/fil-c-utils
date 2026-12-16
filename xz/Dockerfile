@@ -3,8 +3,8 @@
 ARG FILC_VERSION=0.687
 ARG FILC_X86_64_SHA256=aab538401f78a47ab261ee79afed8c6b99e1d4848e263ae159a75b03c1288da1
 ARG FILC_AARCH64_SHA256=f1337799051664f93c7712141deaebe78571ae96ffcf05563d517b89440bcbc0
-ARG XZ_VERSION=5.8.4
-ARG XZ_SHA256=4ce24038fd4221e0d13bc1a2de7a4db56e90b92b3bf75321f6c14be73f65de4b
+ARG XZ_VERSION=5.8.5
+ARG XZ_SHA256=753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2
 
 FROM ubuntu:24.04 AS build
 
@@ -96,12 +96,16 @@ RUN binary=/src/src/xz/xz \
 
 # The project's own test suite is a build gate, as it is for curl. It exercises
 # far more of the program than a round-trip smoke test can, and every case runs
-# against the Fil-C binary.
+# against the Fil-C binary. test_linux_cgroup.sh needs a user systemd manager
+# to launch transient units with CPU and memory limits, absent in this builder.
 RUN set -e; \
     make check > /tmp/xz-check.log 2>&1 || { tail -40 /tmp/xz-check.log; exit 1; }; \
     grep -E '^# (TOTAL|PASS|FAIL|SKIP)' /tmp/xz-check.log; \
     total="$(sed -n 's/^# TOTAL: *//p' /tmp/xz-check.log | tail -1)"; \
-    test "${total}" -ge 15
+    test "${total}" -ge 24; \
+    passed="$(sed -n 's/^# PASS: *//p' /tmp/xz-check.log | tail -1)"; \
+    test "${passed}" -ge 23; \
+    test "$(grep '^SKIP:' /tmp/xz-check.log)" = 'SKIP: test_linux_cgroup.sh'
 
 RUN install -Dm755 src/xz/xz /artifact/bin/xz \
     && ln -s xz /artifact/bin/unxz \
