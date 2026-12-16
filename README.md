@@ -376,12 +376,12 @@ delicate, and every one of them runs against the Fil-C binary.
 | Utility | Upstream suite | Result under Fil-C |
 | --- | --- | --- |
 | GNU tar | Autotest, 226 files | 208 pass, 36 skip |
-| curl | 1715 enabled cases | 1715 pass |
+| curl | 1849 enabled cases | 1849 pass |
 | GNU Wget | `tests/` + `testenv/`, 136 cases | 134 pass, 2 skip |
-| tmux | `regress/`, 174 cases (git only) | 174 pass |
+| tmux | `regress/`, 182 cases (git only) | only a `tty-keys.sh` timeout is tolerated |
 | gzip | 34 cases | 33 pass, 1 skip |
-| XZ Utils | 21 cases | 21 pass |
-| Zstandard | `playTests.sh` and fuzzers | all pass |
+| XZ Utils | 24 cases | 23 pass, 1 skip |
+| Zstandard | `make check` (`playTests.sh`) | all pass |
 | bzip2 | 3 sample round trips | pass |
 | 7-Zip | **none ships** | — |
 | unRAR | **none ships** | — |
@@ -396,6 +396,8 @@ Nothing needed to be excluded or marked expected-to-fail: Fil-C causes no
 failures in any of them. Skipped cases are features these builds do not enable,
 such as HTTP/2 and IDN for curl, or tests needing root for tar. Wget's two
 skips are one web-of-trust HTTPS case and one proxy-environment test.
+XZ's only skip is `test_linux_cgroup.sh`, which needs a user systemd manager
+to create transient units with CPU and memory limits inside the builder.
 
 git's six are named individually rather than by dropping the files that hold
 them, and all six are the same disagreement between two C libraries. git
@@ -458,6 +460,10 @@ with equal sort keys use pane-list order rather than musl's unstable `qsort`
 permutation. Exact upstream regressions and focused format checks cover all
 three paths. The sixel-enabled build also adjusts the suite's primary device
 attributes expectation to include the sixel capability it deliberately enables.
+The 3.8a tests include the [upstream correction](https://github.com/tmux/tmux/commit/634e96f8cc319e861b58459d44d4b9037d0f081f)
+for raw captures of tabs and wide characters. Padding cells have zero width
+and size. The suite tolerates a timeout only for `tty-keys.sh`, where terminal
+flow control can consume Ctrl-S. An assertion failure still fails the build.
 
 Four details are easy to get wrong. curl's suite silently skips its HTTPS cases
 unless `stunnel4` is installed, and zstd's re-links the CLI, so it needs
