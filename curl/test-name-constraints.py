@@ -68,14 +68,14 @@ def generate(root):
     allowed = "within.allowed.test"
     outside = "outside.test"
     constraint_error = "permitted subtree violation"
+    hostname_error = "no alternative certificate subject name matches"
     cases = [
-        ("allowed-cn", allowed, None, allowed, None),
+        ("allowed-cn", allowed, None, allowed, hostname_error),
         ("allowed-san", allowed, allowed, allowed, None),
         ("outside-cn", outside, None, outside, constraint_error),
         ("outside-san", allowed, outside, outside, constraint_error),
         ("outside-cn-with-san", outside, allowed, allowed, constraint_error),
-        ("san-precedence", allowed, "other.allowed.test", allowed,
-         "no alternative certificate subject name matches"),
+        ("san-precedence", allowed, "other.allowed.test", allowed, hostname_error),
     ]
     for serial, (name, cn, san, _, _) in enumerate(cases, start=3):
         extensions = ("basicConstraints=critical,CA:FALSE\n"
