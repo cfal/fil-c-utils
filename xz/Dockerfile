@@ -96,12 +96,16 @@ RUN binary=/src/src/xz/xz \
 
 # The project's own test suite is a build gate, as it is for curl. It exercises
 # far more of the program than a round-trip smoke test can, and every case runs
-# against the Fil-C binary.
+# against the Fil-C binary. test_linux_cgroup.sh needs a user systemd manager
+# to launch transient units with CPU and memory limits, absent in this builder.
 RUN set -e; \
     make check > /tmp/xz-check.log 2>&1 || { tail -40 /tmp/xz-check.log; exit 1; }; \
     grep -E '^# (TOTAL|PASS|FAIL|SKIP)' /tmp/xz-check.log; \
     total="$(sed -n 's/^# TOTAL: *//p' /tmp/xz-check.log | tail -1)"; \
-    test "${total}" -ge 15
+    test "${total}" -ge 24; \
+    passed="$(sed -n 's/^# PASS: *//p' /tmp/xz-check.log | tail -1)"; \
+    test "${passed}" -ge 23; \
+    test "$(grep '^SKIP:' /tmp/xz-check.log)" = 'SKIP: test_linux_cgroup.sh'
 
 RUN install -Dm755 src/xz/xz /artifact/bin/xz \
     && ln -s xz /artifact/bin/unxz \
