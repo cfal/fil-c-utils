@@ -384,6 +384,11 @@ RUN printf '%s\n' \
 
 ARG GIT_TEST_JOBS
 
+# Git 2.98's t1300 expects chmod a-w to prevent config updates. Root can
+# still write the file. Only the test directory needs to be writable.
+RUN chown nobody:nogroup t
+USER nobody
+
 # The suite is bound by forking and file I/O rather than by CPU: each file runs
 # a shell that spends most of its life waiting on processes and the filesystem.
 # Tying the job count to core count therefore left the runner idle and the step
@@ -424,6 +429,8 @@ RUN set -e; \
     ran="$(sed -n 's/^Files=\([0-9][0-9]*\),.*/\1/p' /tmp/git-tests.log | tail -1)"; \
     echo "git test files run: ${ran}"; \
     test "${ran:-0}" -ge 1050
+
+USER root
 
 # git installs a large tree: the executables, the exec-path helpers it runs as
 # subprocesses, and its templates. Everything that shapes that tree is in
