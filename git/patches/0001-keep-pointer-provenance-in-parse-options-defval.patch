@@ -198,6 +198,11 @@
  		},
  		OPT_BOOL_F(0, "ext-grep", &external_grep_allowed__ignored,
  			   N_("allow calling of grep(1) (ignored by this build)"),
+--- a/builtin/history.c
++++ b/builtin/history.c
+@@ -134 +134 @@ #define OPT_HISTORY_GPG_SIGN(v)
+-	.defval = (intptr_t)"", \
++	.defval = "", \
 --- a/builtin/merge.c
 +++ b/builtin/merge.c
 @@ -276,7 +276,7 @@

@@ -15,8 +15,8 @@ ARG EXPAT_VERSION=2.11.0
 ARG EXPAT_TAG=R_2_11_0
 ARG EXPAT_SHA256=b3e3fcbb629e4d357a9cc0af5b146b85959bcf1cefe87e529d2c0a9234be737f
 ARG GIT_TEST_JOBS=
-ARG GIT_VERSION=2.56.1
-ARG GIT_SHA256=f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f
+ARG GIT_VERSION=2.98.0
+ARG GIT_SHA256=e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725
 
 FROM ubuntu:24.04 AS build
 
@@ -205,7 +205,7 @@ RUN patch --batch --forward -p1 < /tmp/git-filc.patch
 # change, so an install that passed a shorter list would recompile and relink
 # the binaries that the tests just vetted.
 #
-# NO_RUST: git 2.56 builds some subsystems in Rust, and Fil-C compiles C and
+# NO_RUST: git 2.98 builds some subsystems in Rust, and Fil-C compiles C and
 #   C++ only. The C implementations they replace are still present and are what
 #   this build uses.
 # NO_REGEX=NeedsStartEnd: musl's regexec has no REG_STARTEND, so git's bundled
