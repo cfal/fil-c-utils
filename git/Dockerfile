@@ -194,6 +194,12 @@ RUN curl -fsSL ${FETCH_RETRY} -o /tmp/git.tar.xz \
 COPY patches/0001-keep-pointer-provenance-in-parse-options-defval.patch /tmp/git-filc.patch
 RUN patch --batch --forward -p1 < /tmp/git-filc.patch
 
+# Trace2 writers change the process-wide SIGPIPE handler around each write.
+# Racing pushes and pops can panic Fil-C in sigaction during t0211. Use
+# Trace2's recursive mutex since counter reporting can already hold it.
+COPY patches/0003-serialize-trace2-sigpipe-changes.patch /tmp/git-trace2.patch
+RUN patch --batch --forward -p1 < /tmp/git-trace2.patch
+
 # The settings go in config.mak rather than on the make command line or in the
 # environment, because neither of those reaches this build. git's Makefile
 # assigns CC, CFLAGS and LDFLAGS with plain `=`, and a makefile assignment beats
@@ -278,6 +284,10 @@ RUN printf '%s\n' \
     && grep -Fq -- '-Werror=int-conversion' GIT-CFLAGS \
     && grep -Fq -- '-static' GIT-LDFLAGS \
     && grep -Fq /opt/filc/build/bin/clang GIT-CFLAGS
+
+RUN readelf -sW trace2/tr2_dst.o > /tmp/trace2.symbols \
+    && grep -Eq 'UND +pizlonated_tr2tls_lock$' /tmp/trace2.symbols \
+    && grep -Eq 'UND +pizlonated_tr2tls_unlock$' /tmp/trace2.symbols
 
 RUN for binary in git git-remote-http git-http-fetch git-daemon; do \
         file "${binary}" > "/tmp/${binary}.file"; \
