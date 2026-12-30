@@ -386,7 +386,7 @@ delicate, and every one of them runs against the Fil-C binary.
 | 7-Zip | **none ships** | — |
 | unRAR | **none ships** | — |
 | GNU nano | **none ships** | pseudo-terminal edit-and-save |
-| git | 1059 files | all pass, 6 cases skipped |
+| git | 1063 files | all pass, 6 cases skipped |
 | OpenSSH | `make tests`: 97 functional cases, unit/file/compatibility tests | 87 functional pass, 10 skip; PTY, password, and hostbased pass separately |
 
 zlib's upstream static and large-file tests also gate each dependency build
@@ -722,16 +722,16 @@ than content-addressed image digests.
 | libpsl source | 0.23.3 | `93941f85a1e7bd593fa94f299233cb5dfc91cd144fd9a78a6ceb75001c5b03be` |
 | PCRE2 source | 10.50 | `6b82c13aec938cc8187e31d067277160ebd2262524c3ecd2dbf392511d623e4d` |
 | c-ares source | 1.34.9 | `9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f` |
-| GNU nano source | 9.3 | `a9affc52c9596ee0682bcdd4ceb3c0b235eb221d83d733dfd9b0dff45897cb0d` |
+| GNU nano source | 9.4 | `f3b688f50d7458cd6cfcea1200a8dad7405fe92da7036200eb7ecf42480c99be` |
 | ncurses source | 6.6 | `355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11` |
 | file source | 5.48 | `ed14656883b23a364b4057c05595d93252da9bc473d30106519519d0da141283` |
 | tmux source | 3.8a | `fabf29af2d69e2760f3d07aed912f281907290a25ec4459e31e4b8cff154d0c9` |
 | tmux tests (git tag) | 3.8a | `89f808374732b8459d2adc03256c7020a8130c168c69d4fa22a57ce63442f8ad` |
 | libevent source | 2.1.13 | `f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c` |
 | utf8proc source | 2.12.0 | `a393fbef160835fb315bc3e91ba8d86f7a73a7cec9e6198b6c60b848b498bfeb` |
-| Git source | 2.56.1 | `f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f` |
+| Git source | 2.98.0 | `e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725` |
 | Expat source | 2.11.0 | `b3e3fcbb629e4d357a9cc0af5b146b85959bcf1cefe87e529d2c0a9234be737f` |
-| OpenSSH portable source | 10.6p2 | `9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b` |
+| OpenSSH portable source | 10.7p2 | `16f91007ae0b9730bafaa2d5f2ecf085e03e815d2c4283c325b4bfbb20d12460` |
 
 The Dockerfile frontend, Ubuntu base image, and Ubuntu packages installed in
 the builder are not pinned to immutable digests or a snapshot repository. They
@@ -800,7 +800,7 @@ RAR compression algorithm. Review `out/licenses/` before redistribution.
   shell the image does not contain.
 - git is built with its http and https remotes through libcurl, `grep -P`
   through PCRE2, and http pushing through expat. Two subsystems are off. git
-  2.56 implements some of its object-store code in Rust, and Fil-C compiles C
+  2.98 implements some of its object-store code in Rust, and Fil-C compiles C
   and C++ only, so `NO_RUST` selects the C implementations those replace.
   `NO_REGEX=NeedsStartEnd` uses git's bundled regex because musl's `regexec`
   has no `REG_STARTEND`. `core.fsyncMethod=batch` falls back to a full fsync
@@ -1136,7 +1136,7 @@ nano vendors gnulib's x87 control-word helper. On x86-64 its long-double
 formatting path normally saves and restores the precision control with inline
 `fnstcw` and `fldcw`, whose memory operands Fil-C turns into run-time traps.
 Fil-C's musl fenv implementation cannot change x87 precision, so the default
-extended precision remains in effect. nano 9.3's gnulib already omits the
+extended precision remains in effect. nano 9.4's gnulib already omits the
 redundant save and restore under Fil-C, so no local patch is needed. gzip 1.15
 no longer vendors that helper either. Both Dockerfiles reject the compiler's
 trap marker if any unsupported inline assembly remains.
@@ -1251,8 +1251,9 @@ of relying on libc `qsort` stability. Each patch has a focused assertion or an
 upstream regression that fails without it.
 
 OpenSSH locks Fil-C's collector and allocator threads before installing its
-preauthentication seccomp filter, then allows the runtime's `sched_yield` and
-`MAP_NORESERVE` use. Violations kill the whole process because leaving other
+preauthentication seccomp filter. The Fil-C patch permits `sched_yield`, and
+OpenSSH 10.7 already allows `MAP_NORESERVE` on anonymous mappings.
+Violations kill the whole process because leaving other
 runtime-managed threads alive is unsafe. Its second patch routes process-title
 updates through `zsetproctitle`; Fil-C owns the original `argv` storage, so
 OpenSSH's usual overwrite-in-place implementation is unavailable. The Fil-C
