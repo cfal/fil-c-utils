@@ -818,6 +818,9 @@ RAR compression algorithm. Review `out/licenses/` before redistribution.
   monitor is a program you name rather than one git runs itself. git shares
   curl's no-assembly OpenSSL, ARM lock fallback, and the throughput and
   side-channel caveats above.
+  Concurrent Trace2 writers use Trace2's recursive mutex around the temporary
+  `SIGPIPE` handler and write. Otherwise, overlapping handler changes can
+  trigger a Fil-C panic in `sigaction` during the threaded counter test.
   The Perl and Python subcommands are not exported: they are scripts, not
   executables, and this repository ships only the latter.
 - One thing to know about git under load: when many copies of it run at once,
