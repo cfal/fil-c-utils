@@ -399,6 +399,10 @@ skips are one web-of-trust HTTPS case and one proxy-environment test.
 XZ's only skip is `test_linux_cgroup.sh`, which needs a user systemd manager
 to create transient units with CPU and memory limits inside the builder.
 
+Git's suite runs as `nobody` so file permissions take effect. In particular,
+`t1300` checks that Git refuses to update a read-only configuration file.
+Root can write that file even after the test removes all write bits.
+
 git's six are named individually rather than by dropping the files that hold
 them, and all six are the same disagreement between two C libraries. git
 converts encodings through musl's iconv, while the suite decides what to expect
