@@ -15,8 +15,8 @@ ARG EXPAT_VERSION=2.11.0
 ARG EXPAT_TAG=R_2_11_0
 ARG EXPAT_SHA256=b3e3fcbb629e4d357a9cc0af5b146b85959bcf1cefe87e529d2c0a9234be737f
 ARG GIT_TEST_JOBS=
-ARG GIT_VERSION=2.56.1
-ARG GIT_SHA256=f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f
+ARG GIT_VERSION=2.98.0
+ARG GIT_SHA256=e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725
 
 FROM ubuntu:24.04 AS build
 
@@ -194,6 +194,12 @@ RUN curl -fsSL ${FETCH_RETRY} -o /tmp/git.tar.xz \
 COPY patches/0001-keep-pointer-provenance-in-parse-options-defval.patch /tmp/git-filc.patch
 RUN patch --batch --forward -p1 < /tmp/git-filc.patch
 
+# Trace2 writers change the process-wide SIGPIPE handler around each write.
+# Racing pushes and pops can panic Fil-C in sigaction during t0211. Use
+# Trace2's recursive mutex since counter reporting can already hold it.
+COPY patches/0003-serialize-trace2-sigpipe-changes.patch /tmp/git-trace2.patch
+RUN patch --batch --forward -p1 < /tmp/git-trace2.patch
+
 # The settings go in config.mak rather than on the make command line or in the
 # environment, because neither of those reaches this build. git's Makefile
 # assigns CC, CFLAGS and LDFLAGS with plain `=`, and a makefile assignment beats
@@ -205,7 +211,7 @@ RUN patch --batch --forward -p1 < /tmp/git-filc.patch
 # change, so an install that passed a shorter list would recompile and relink
 # the binaries that the tests just vetted.
 #
-# NO_RUST: git 2.56 builds some subsystems in Rust, and Fil-C compiles C and
+# NO_RUST: git 2.98 builds some subsystems in Rust, and Fil-C compiles C and
 #   C++ only. The C implementations they replace are still present and are what
 #   this build uses.
 # NO_REGEX=NeedsStartEnd: musl's regexec has no REG_STARTEND, so git's bundled
@@ -278,6 +284,10 @@ RUN printf '%s\n' \
     && grep -Fq -- '-Werror=int-conversion' GIT-CFLAGS \
     && grep -Fq -- '-static' GIT-LDFLAGS \
     && grep -Fq /opt/filc/build/bin/clang GIT-CFLAGS
+
+RUN readelf -sW trace2/tr2_dst.o > /tmp/trace2.symbols \
+    && grep -Eq 'UND +pizlonated_tr2tls_lock$' /tmp/trace2.symbols \
+    && grep -Eq 'UND +pizlonated_tr2tls_unlock$' /tmp/trace2.symbols
 
 RUN for binary in git git-remote-http git-http-fetch git-daemon; do \
         file "${binary}" > "/tmp/${binary}.file"; \
@@ -384,6 +394,11 @@ RUN printf '%s\n' \
 
 ARG GIT_TEST_JOBS
 
+# Git 2.98's t1300 expects chmod a-w to prevent config updates. Root can
+# still write the file. Only the test directory needs to be writable.
+RUN chown nobody:nogroup t
+USER nobody
+
 # The suite is bound by forking and file I/O rather than by CPU: each file runs
 # a shell that spends most of its life waiting on processes and the filesystem.
 # Tying the job count to core count therefore left the runner idle and the step
@@ -424,6 +439,8 @@ RUN set -e; \
     ran="$(sed -n 's/^Files=\([0-9][0-9]*\),.*/\1/p' /tmp/git-tests.log | tail -1)"; \
     echo "git test files run: ${ran}"; \
     test "${ran:-0}" -ge 1050
+
+USER root
 
 # git installs a large tree: the executables, the exec-path helpers it runs as
 # subprocesses, and its templates. Everything that shapes that tree is in

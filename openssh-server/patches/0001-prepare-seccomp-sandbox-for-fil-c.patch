@@ -9,9 +9,8 @@ shipped in Fil-C 0.686 made these adjustments:
     chance the runtime has to create threads, and this tells it neither to
     start new ones nor to restart ones the child still needs. Without it the
     runtime's own syscalls trip the filter and kill the child.
-  - Allow sched_yield, which the runtime's wait loops issue in the child,
-    and MAP_NORESERVE on the fixed-address mmap the filter already allows,
-    which is how the runtime asks for address space there.
+  - Allow sched_yield, which the runtime's wait loops issue in the child.
+    OpenSSH 10.7 already allows MAP_NORESERVE for anonymous mappings.
   - Fail with SECCOMP_RET_KILL_PROCESS rather than SECCOMP_RET_KILL: a
     violation means the process is no longer in a state to reason about, and
     killing one thread of a runtime-managed process leaves the rest running on
@@ -44,29 +43,7 @@ filter exactly.
  
  /* Use a signal handler to emit violations when debugging */
  #ifdef SANDBOX_SECCOMP_FILTER_DEBUG
-@@ -192,9 +205,17 @@
- 
- #if defined(__NR_mmap) || defined(__NR_mmap2)
- # ifdef MAP_FIXED_NOREPLACE
--#  define SC_MMAP_FLAGS MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED|MAP_FIXED_NOREPLACE
-+#  ifdef __FILC__
-+#   define SC_MMAP_FLAGS MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED|MAP_FIXED_NOREPLACE|MAP_NORESERVE
-+#  else
-+#   define SC_MMAP_FLAGS MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED|MAP_FIXED_NOREPLACE
-+#  endif
- # else
--#  define SC_MMAP_FLAGS MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED
-+#  ifdef __FILC__
-+#   define SC_MMAP_FLAGS MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED|MAP_NORESERVE
-+#  else
-+#   define SC_MMAP_FLAGS MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED
-+#  endif
- # endif /* MAP_FIXED_NOREPLACE */
- /* Use this for both __NR_mmap and __NR_mmap2 variants */
- # define SC_MMAP(_nr) \
-@@ -290,6 +311,12 @@
- #ifdef __NR_brk
- 	SC_ALLOW(__NR_brk),
+@@ -334,2 +347,8 @@
  #endif
 +#ifdef __FILC__
 +/* The Fil-C runtime spins on sched_yield in the sandboxed child. */
@@ -75,9 +52,7 @@ filter exactly.
 +#endif
 +#endif
  #ifdef __NR_clock_gettime
- 	SC_ALLOW(__NR_clock_gettime),
- #endif
-@@ -536,6 +563,15 @@
+@@ -592,6 +611,15 @@
  {
  	struct rlimit rl_zero, rl_one = {.rlim_cur = 1, .rlim_max = 1};
  
