@@ -7,8 +7,8 @@ ARG ZLIB_VERSION=1.4
 ARG ZLIB_SHA256=02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584
 ARG OPENSSL_VERSION=4.1.1
 ARG OPENSSL_SHA256=cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62
-ARG OPENSSH_VERSION=10.6p2
-ARG OPENSSH_SHA256=9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b
+ARG OPENSSH_VERSION=10.7p2
+ARG OPENSSH_SHA256=16f91007ae0b9730bafaa2d5f2ecf085e03e815d2c4283c325b4bfbb20d12460
 
 FROM ubuntu:24.04 AS build
 
@@ -149,14 +149,12 @@ RUN curl -fsSL ${FETCH_RETRY} -o /tmp/openssh.tar.gz \
     && tar --strip-components=1 -xzf /tmp/openssh.tar.gz \
     && rm /tmp/openssh.tar.gz
 
-# Two patches adapt pristine OpenSSH 10.6p2 to Fil-C and are gated on
+# Two patches adapt pristine OpenSSH 10.7p2 to Fil-C and are gated on
 # __FILC__ so an unpatched build keeps upstream behaviour. The first carries
 # over the Fil-C 0.686 OpenSSH port's seccomp changes and teaches the sandbox
 # about the runtime's threads: it locks them before the filter is installed,
-# allows the sched_yield and MAP_NORESERVE mmap they issue in the sandboxed
-# child, and makes violations kill the process rather than one thread of it.
-# This variant gates those changes on __FILC__ so non-Fil-C builds retain
-# upstream behavior.
+# allows sched_yield in the sandboxed child, and makes violations kill the
+# whole process. OpenSSH 10.7 already permits MAP_NORESERVE on anonymous mmap.
 # The second routes setproctitle through the runtime, because under Fil-C the
 # argv area belongs to it and the classic copy-over-argv path is unavailable.
 COPY patches/0001-prepare-seccomp-sandbox-for-fil-c.patch /tmp/openssh-filc-sandbox.patch
